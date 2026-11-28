@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "io.github.bayraminadresi.offgridshare"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
