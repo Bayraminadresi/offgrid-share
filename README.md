@@ -1,17 +1,27 @@
-# offgrid_share
+<h1 align="center">Off-Grid Share</h1>
 
-A new Flutter project.
+<p align="center"><b>Send files from phone to phone. No internet, no server, no account. End-to-end encrypted.</b></p>
 
-## Getting Started
+<p align="center"><a href="https://github.com/Bayraminadresi/offgrid-share/releases/latest/download/Off-Grid-Share-arm64-v8a.apk"><b>⬇ Download Off-Grid-Share-arm64-v8a.apk</b></a><br>Android 11+ · 19 MB</p>
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+Most "nearby share" apps need the same Wi-Fi, a Google account or a server in the middle. Off-Grid Share connects two Android phones directly and works even where there is no Wi-Fi at all.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Two ways to connect
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Same Wi-Fi:** open the app on both phones. They find each other automatically (mDNS).
+- **No shared network:** one phone taps *Create network*. Android opens a temporary, internet-free Wi-Fi and the app shows a QR code. The other phone taps *Join network*, scans it and taps *Connect*.
+
+Both phones can send and receive. Photos, videos and any other file, many at once, of any size (files are streamed, never loaded into memory).
+
+## Privacy and security
+
+- **Nothing leaves your phone** except to the phone you choose. Files go directly over the local network.
+- **End-to-end encrypted (TLS).** Every phone creates its own key on first start. The first time two phones connect, both show the same 6-digit code; after you confirm it they are paired and the key is checked on every transfer. Joining with the QR code pairs the phones without a code, because the QR carries the key fingerprint.
+- **Nothing is saved without your OK.** Every incoming transfer has to be accepted. Each file is checked with SHA-256 after it arrives.
+- **No server, no account, no analytics, no ads, no crash reports.** The app only connects to local IP addresses.
+- **Why the "internet" permission?** Android requires it for any network socket, even a local one. The app never talks to the internet. App data is excluded from cloud backups.
+- **Open source.** Anyone can check that the app does exactly what is described here.
+
+Received files are saved to `Download/Off-Grid Share`. English and Turkish.
