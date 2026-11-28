@@ -62,13 +62,7 @@ class _DigestSink implements Sink<Digest> {
 
 class _PeerCancelled implements Exception {}
 
-class _PeerError implements Exception {
-  final String code;
-  _PeerError(this.code);
-}
-
 String _codeFor(Object e) {
-  if (e is _PeerError) return e.code;
   if (e is TimeoutException) return 'timeout';
   if (e is ProtocolException) return e.message == 'eof' ? 'connection_lost' : 'protocol';
   if (e is SocketException || e is TlsException) return 'connection_lost';

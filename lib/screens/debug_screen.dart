@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/send_file.dart';
 import '../services/native_bridge.dart';
 import '../services/permissions.dart';
 
@@ -98,6 +100,47 @@ class _DebugScreenState extends State<DebugScreen> {
     }
   }
 
+  String _file = '';
+
+  Future<void> _pickAndHash() async {
+    final picked = await NativeBridge.pickFiles();
+    if (picked.isEmpty) return;
+    final f = SendFile.fromPicked(picked.first);
+    setState(() => _file = 'Hashing ${f.name} (${f.size} B)…');
+    final sw = Stopwatch()..start();
+    try {
+      final digest = await sha256.bind(f.open()).first;
+      final secs = sw.elapsedMilliseconds / 1000;
+      final mbs = secs > 0 ? f.size / 1048576 / secs : 0;
+      setState(() => _file = '${f.name}\n${f.size} B\nSHA-256 $digest\n${mbs.toStringAsFixed(1)} MB/s');
+    } catch (e) {
+      setState(() => _file = 'Read failed: $e');
+    } finally {
+      await f.close();
+    }
+  }
+
+  Future<void> _writeTest({required bool keep}) async {
+    setState(() => _file = 'Writing 100 MB…');
+    try {
+      final t = await createMediaStoreTarget('test.bin');
+      final chunk = Uint8List(1 << 20);
+      for (var i = 0; i < 100; i++) {
+        t.sink.add(chunk);
+        if (i % 8 == 7) await t.sink.flush();
+      }
+      if (keep) {
+        final uri = await t.commit();
+        setState(() => _file = 'Saved: $uri');
+      } else {
+        await t.discard();
+        setState(() => _file = 'Written then deleted');
+      }
+    } catch (e) {
+      setState(() => _file = 'Write failed: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -140,6 +183,13 @@ class _DebugScreenState extends State<DebugScreen> {
             OutlinedButton(onPressed: _sendHello, child: const Text('Send hello')),
           ]),
           SelectableText(_tcp),
+          const Divider(),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(onPressed: _pickAndHash, child: const Text('Pick & hash')),
+            OutlinedButton(onPressed: () => _writeTest(keep: true), child: const Text('Write 100 MB')),
+            OutlinedButton(onPressed: () => _writeTest(keep: false), child: const Text('Write + delete')),
+          ]),
+          SelectableText(_file),
         ],
       ),
     );

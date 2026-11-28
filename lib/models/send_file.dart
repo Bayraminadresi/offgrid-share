@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../services/native_bridge.dart';
+
 /// A file to send: opened lazily as a byte stream, closed after sending.
 class SendFile {
   final String name;
@@ -8,6 +10,25 @@ class SendFile {
   final Future<void> Function() close;
 
   SendFile({required this.name, required this.size, required this.open, required this.close});
+
+  /// A picked/shared content uri {uri, name, size}. The fd is opened in
+  /// [open] and read through /proc/self/fd (no copy to cache).
+  factory SendFile.fromPicked(Map<String, dynamic> m) {
+    int? fd;
+    return SendFile(
+      name: '${m['name']}',
+      size: (m['size'] as num).toInt(),
+      open: () => Stream.fromFuture(NativeBridge.openRead('${m['uri']}')).asyncExpand((r) {
+        fd = (r['fd'] as num).toInt();
+        return File('/proc/self/fd/$fd').openRead();
+      }),
+      close: () async {
+        final f = fd;
+        fd = null;
+        if (f != null) await NativeBridge.closeFd(f);
+      },
+    );
+  }
 
   /// A plain file on disk (tests).
   factory SendFile.fromFile(File f, {String? name}) => SendFile(
@@ -25,6 +46,28 @@ class ReceiveTarget {
   final Future<void> Function() discard;
 
   ReceiveTarget({required this.sink, required this.commit, required this.discard});
+
+  /// A pending MediaStore download in Download/Off-Grid Share.
+  static Future<ReceiveTarget> mediaStore(String name) async {
+    final r = await NativeBridge.createDownload(name);
+    final uri = '${r['uri']}';
+    final fd = (r['fd'] as num).toInt();
+    final sink = File('/proc/self/fd/$fd').openWrite();
+    return ReceiveTarget(
+      sink: sink,
+      commit: () async {
+        await sink.close();
+        final done = await NativeBridge.finishDownload(uri, fd);
+        return '${done['uri']}';
+      },
+      discard: () async {
+        try {
+          await sink.close();
+        } catch (_) {}
+        await NativeBridge.deleteDownload(uri, fd);
+      },
+    );
+  }
 
   /// A temp file renamed to [name] in [dir] on commit (tests).
   static Future<ReceiveTarget> inDirectory(Directory dir, String name) async {
@@ -46,3 +89,6 @@ class ReceiveTarget {
     );
   }
 }
+
+/// ARCHITECTURE name for the MediaStore target factory.
+Future<ReceiveTarget> createMediaStoreTarget(String name) => ReceiveTarget.mediaStore(name);

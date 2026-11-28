@@ -143,7 +143,7 @@ Future<HandshakeResult> clientHandshake({
       'sig': identity.sign(utf8.encode(commit + fS)),
       'purpose': purpose,
       'trusted': clientTrusts,
-      if (tk != null) 'tk': tk,
+      'tk': ?tk,
     });
     await socket.flush();
 

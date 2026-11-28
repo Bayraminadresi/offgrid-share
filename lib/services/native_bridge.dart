@@ -60,4 +60,27 @@ class NativeBridge {
       false;
 
   static Future<void> leaveNetwork() => _ch.invokeMethod('leaveNetwork');
+
+  /// Returns [{uri, name, size}]; cancel -> [].
+  static Future<List<Map<String, dynamic>>> pickFiles({bool media = false}) async =>
+      _fileList(await _ch.invokeMethod('pickFiles', {'media': media}));
+
+  /// Returns {fd, name, size}.
+  static Future<Map<String, dynamic>> openRead(String uri) async =>
+      Map<String, dynamic>.from(await _ch.invokeMethod<Map>('openRead', {'uri': uri}) ?? const {});
+
+  static Future<void> closeFd(int fd) => _ch.invokeMethod('closeFd', {'fd': fd});
+
+  /// Returns {uri, fd} of a pending file in Download/Off-Grid Share.
+  static Future<Map<String, dynamic>> createDownload(String name) async =>
+      Map<String, dynamic>.from(
+          await _ch.invokeMethod<Map>('createDownload', {'name': name}) ?? const {});
+
+  /// Returns {uri, name} (final name after MediaStore rename).
+  static Future<Map<String, dynamic>> finishDownload(String uri, int fd) async =>
+      Map<String, dynamic>.from(
+          await _ch.invokeMethod<Map>('finishDownload', {'uri': uri, 'fd': fd}) ?? const {});
+
+  static Future<void> deleteDownload(String uri, int fd) =>
+      _ch.invokeMethod('deleteDownload', {'uri': uri, 'fd': fd});
 }
