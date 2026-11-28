@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/peer.dart';
 import '../models/send_file.dart';
 import '../services/discovery.dart';
+import '../services/host_session.dart';
+import '../services/join_session.dart';
 import '../services/native_bridge.dart';
 import '../services/peer_store.dart';
 import '../services/permissions.dart';
@@ -26,6 +30,33 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  StreamSubscription<List<Map<String, dynamic>>>? _sharedSub;
+  JoinState _lastJoin = JoinSession.instance.state;
+
+  @override
+  void initState() {
+    super.initState();
+    // Files shared from another app: on cold start and while already open.
+    NativeBridge.takeSharedFiles().then((f) {
+      if (f.isNotEmpty) pendingFiles.value = f;
+    }).catchError((Object _) {});
+    _sharedSub = NativeBridge.sharedFiles.listen((f) => pendingFiles.value = f);
+    JoinSession.instance.addListener(_onJoin);
+  }
+
+  @override
+  void dispose() {
+    _sharedSub?.cancel();
+    JoinSession.instance.removeListener(_onJoin);
+    super.dispose();
+  }
+
+  void _onJoin() {
+    final s = JoinSession.instance.state;
+    if (s == JoinState.lost && _lastJoin != JoinState.lost && mounted) _snack(S.networkLost);
+    _lastJoin = s;
+  }
+
   Future<void> _pick({required bool media}) async {
     final picked = await NativeBridge.pickFiles(media: media);
     if (picked.isEmpty) return;
@@ -185,10 +216,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Host / join session banners (filled in T24/T25).
+/// Banners while this phone hosts a network or has joined one.
 class SessionBanners extends StatelessWidget {
   const SessionBanners({super.key});
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    final host = HostSession.instance, join = JoinSession.instance;
+    return ListenableBuilder(
+      listenable: Listenable.merge([host, join]),
+      builder: (context, _) => Column(children: [
+        if (host.isOpen)
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.wifi_tethering),
+              title: Text(S.hostActive),
+              subtitle: host.joinedName == null ? null : Text(S.hostJoined(host.joinedName!)),
+              trailing: Wrap(spacing: 4, children: [
+                IconButton(
+                  tooltip: S.showQr,
+                  icon: const Icon(Icons.qr_code_2),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HostScreen())),
+                ),
+                IconButton(tooltip: S.closeNetwork, icon: const Icon(Icons.close), onPressed: host.stop),
+              ]),
+            ),
+          ),
+        if (join.isJoined)
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.wifi),
+              title: Text(S.joinedTo(join.hostName)),
+              trailing: TextButton(onPressed: join.leave, child: Text(S.leaveNetwork)),
+            ),
+          ),
+      ]),
+    );
+  }
 }
