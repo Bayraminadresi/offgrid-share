@@ -81,6 +81,16 @@ class NativeBridge {
       Map<String, dynamic>.from(
           await _ch.invokeMethod<Map>('finishDownload', {'uri': uri, 'fd': fd}) ?? const {});
 
+  /// Opens the zxing scanner; null when cancelled.
+  static Future<String?> scanQr(String prompt) => _ch.invokeMethod<String>('scanQr', {'prompt': prompt});
+
+  static Future<bool> openUri(String uri) async =>
+      await _ch.invokeMethod<bool>('openUri', {'uri': uri}) ?? false;
+
+  /// Files from the launch share intent (then cleared).
+  static Future<List<Map<String, dynamic>>> takeSharedFiles() async =>
+      _fileList(await _ch.invokeMethod('takeSharedFiles'));
+
   static Future<void> startKeepAlive(String title, String text, String channel) =>
       _ch.invokeMethod('startKeepAlive', {'title': title, 'text': text, 'channel': channel});
 

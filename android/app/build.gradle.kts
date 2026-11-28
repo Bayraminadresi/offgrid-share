@@ -46,3 +46,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Open-source ZXing scanner: needs only the CAMERA permission, no network.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+}
