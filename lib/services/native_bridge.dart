@@ -81,6 +81,14 @@ class NativeBridge {
       Map<String, dynamic>.from(
           await _ch.invokeMethod<Map>('finishDownload', {'uri': uri, 'fd': fd}) ?? const {});
 
+  static Future<void> startKeepAlive(String title, String text, String channel) =>
+      _ch.invokeMethod('startKeepAlive', {'title': title, 'text': text, 'channel': channel});
+
+  static Future<void> updateKeepAlive(String text, int percent) =>
+      _ch.invokeMethod('updateKeepAlive', {'text': text, 'percent': percent});
+
+  static Future<void> stopKeepAlive() => _ch.invokeMethod('stopKeepAlive');
+
   static Future<void> deleteDownload(String uri, int fd) =>
       _ch.invokeMethod('deleteDownload', {'uri': uri, 'fd': fd});
 }

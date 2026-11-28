@@ -64,6 +64,26 @@ class MainActivity : FlutterActivity() {
                         files.deleteDownload(Uri.parse(call.argument<String>("uri")), call.argument<Int>("fd") ?: -1)
                         result.success(null)
                     }
+                    "startKeepAlive" -> {
+                        TransferService.start(
+                            this,
+                            call.argument<String>("title") ?: "",
+                            call.argument<String>("text") ?: "",
+                            call.argument<String>("channel") ?: "",
+                        )
+                        result.success(null)
+                    }
+                    "updateKeepAlive" -> {
+                        TransferService.instance?.update(
+                            call.argument<String>("text") ?: "",
+                            call.argument<Int>("percent") ?: 0,
+                        )
+                        result.success(null)
+                    }
+                    "stopKeepAlive" -> {
+                        TransferService.stop(this)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {

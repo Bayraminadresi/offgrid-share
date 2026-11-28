@@ -5,6 +5,7 @@ import '../models/send_file.dart';
 import '../services/discovery.dart';
 import '../services/native_bridge.dart';
 import '../services/peer_store.dart';
+import '../services/permissions.dart';
 import '../services/transfer_controller.dart';
 import '../strings.dart';
 import '../widgets/format.dart';
@@ -50,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _snack(S.busyNow);
       return;
     }
+    await Permissions.ensureNotification();
     c.clear();
     await c.send(peer, [for (final m in files) SendFile.fromPicked(m)]);
   }

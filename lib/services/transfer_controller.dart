@@ -9,7 +9,10 @@ import '../core/protocol.dart';
 import '../core/transfer_engine.dart';
 import '../models/peer.dart';
 import '../models/send_file.dart';
+import '../strings.dart';
+import '../widgets/format.dart';
 import 'history_store.dart';
+import 'native_bridge.dart';
 import 'peer_store.dart';
 import 'settings_service.dart';
 import 'transfer_server.dart';
@@ -261,6 +264,7 @@ class TransferController extends ChangeNotifier {
   }
 
   void _reset() {
+    _keepAliveStop();
     _speedTimer?.cancel();
     _speedTimer = null;
     _cancel = null;
@@ -272,8 +276,34 @@ class TransferController extends ChangeNotifier {
     if (phase == TransferPhase.finished) _reset();
   }
 
-  // Keep-alive foreground service (T23).
-  void _keepAliveStart() {}
-  void _keepAliveUpdate() {}
-  void _keepAliveStop() {}
+  // Keep-alive foreground service: started when data starts flowing,
+  // updated at most once per second (speed timer), stopped on any outcome.
+  bool _keepAliveOn = false;
+
+  String _keepAliveText() {
+    final total = totalBytes;
+    final pct = total == 0 ? 0 : (doneBytes * 100 ~/ total);
+    final who = direction == 'send' ? S.toPeer(peerName) : S.fromPeer(peerName);
+    return '$who · $pct% · ${S.speed(formatMbs(speedBps))}';
+  }
+
+  void _keepAliveStart() {
+    if (!keepAliveEnabled || _keepAliveOn) return;
+    _keepAliveOn = true;
+    NativeBridge.startKeepAlive(S.keepAliveTitle, _keepAliveText(), S.keepAliveTitle)
+        .catchError((Object _) {});
+  }
+
+  void _keepAliveUpdate() {
+    if (!_keepAliveOn) return;
+    final total = totalBytes;
+    NativeBridge.updateKeepAlive(_keepAliveText(), total == 0 ? 0 : doneBytes * 100 ~/ total)
+        .catchError((Object _) {});
+  }
+
+  void _keepAliveStop() {
+    if (!_keepAliveOn) return;
+    _keepAliveOn = false;
+    NativeBridge.stopKeepAlive().catchError((Object _) {});
+  }
 }

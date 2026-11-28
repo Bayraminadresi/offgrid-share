@@ -4,6 +4,7 @@ import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/transfer_screen.dart';
 import 'services/app_runtime.dart';
+import 'services/permissions.dart';
 import 'services/settings_service.dart';
 import 'services/transfer_controller.dart';
 import 'strings.dart';
@@ -31,7 +32,9 @@ void _registerHooks() {
   c.onIncomingOffer = (name, files, total) async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return false;
-    return showIncomingDialog(ctx, name, files, total);
+    final ok = await showIncomingDialog(ctx, name, files, total);
+    if (ok) await Permissions.ensureNotification();
+    return ok;
   };
   c.onTransferStarted = () {
     final nav = navigatorKey.currentState;
