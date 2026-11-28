@@ -9,8 +9,9 @@ import 'package:path_provider/path_provider.dart';
 
 /// This phone's self-signed TLS identity (EC P-256), created once and kept on disk.
 class Identity {
-  Identity._();
-  static final Identity instance = Identity._();
+  /// Use [instance] in the app; separate objects are only for tests.
+  Identity();
+  static final Identity instance = Identity();
 
   late String certPem;
   late String keyPem;
