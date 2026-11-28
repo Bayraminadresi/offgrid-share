@@ -76,7 +76,6 @@ class S {
   static String joinedTo(String name) => _t('Connected to $name\'s network', '$name ağına bağlı');
   static String get leaveNetwork => _t('Leave network', 'Ağdan ayrıl');
   static String get networkLost => _t('The network was closed', 'Ağ kapandı');
-  static String get debug => _t('Developer screen', 'Geliştirici ekranı');
 
   // Host
   static String get hostTitle => _t('Create network', 'Ağ kur');

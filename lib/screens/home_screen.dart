@@ -13,7 +13,6 @@ import '../services/permissions.dart';
 import '../services/transfer_controller.dart';
 import '../strings.dart';
 import '../widgets/format.dart';
-import 'debug_screen.dart';
 import 'history_screen.dart';
 import 'host_screen.dart';
 import 'join_screen.dart';
@@ -143,11 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: GestureDetector(
-          onLongPress: () =>
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebugScreen())),
-          child: const Text(S.appName),
-        ),
+        title: const Text(S.appName),
         actions: [
           IconButton(
             tooltip: S.history,
