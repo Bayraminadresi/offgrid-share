@@ -56,7 +56,6 @@ class TransferController extends ChangeNotifier {
   String? errorCode;
 
   CancelSignal? _cancel;
-  SecureSocket? _socket;
   Timer? _speedTimer;
   int _lastTotal = 0;
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
@@ -127,10 +126,7 @@ class TransferController extends ChangeNotifier {
         isPaired: isPaired,
         confirmCode: _confirm,
         expectedFp: isPaired(peer.fp) ? peer.fp : null,
-        onSocket: (s) {
-          _socket = s;
-          cancel.onCancel(s.destroy);
-        },
+        onSocket: (s) => cancel.onCancel(s.destroy),
       );
     } on HandshakeException catch (e) {
       final code = cancel.isCancelled ? 'cancelled' : e.code;
@@ -173,7 +169,6 @@ class TransferController extends ChangeNotifier {
     outcome = null;
     errorCode = null;
     final cancel = _cancel = CancelSignal();
-    _socket = socket;
     phase = TransferPhase.connecting; // silent until pairing or offer
     HandshakeResult hs;
     try {
@@ -257,7 +252,6 @@ class TransferController extends ChangeNotifier {
     _speedTimer?.cancel();
     _speedTimer = null;
     _keepAliveStop();
-    _socket = null;
     _cancel = null;
     outcome = o;
     errorCode = o == TransferOutcome.ok ? null : (code ?? o.name);
@@ -269,7 +263,6 @@ class TransferController extends ChangeNotifier {
   void _reset() {
     _speedTimer?.cancel();
     _speedTimer = null;
-    _socket = null;
     _cancel = null;
     _set(TransferPhase.idle);
   }

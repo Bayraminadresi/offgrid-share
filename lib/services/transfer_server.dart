@@ -9,12 +9,12 @@ const defaultPort = 47820;
 /// TLS server; every accepted socket goes to [TransferController.handleIncoming].
 class TransferServer {
   TransferServer({Identity? identity, TransferController? controller, this.address})
-      : _identity = identity,
-        _controller = controller;
+      : identityOverride = identity,
+        controllerOverride = controller;
   static final TransferServer instance = TransferServer();
 
-  final Identity? _identity;
-  final TransferController? _controller;
+  final Identity? identityOverride;
+  final TransferController? controllerOverride;
   final InternetAddress? address;
   SecureServerSocket? _server;
   StreamSubscription<SecureSocket>? _sub;
@@ -24,7 +24,7 @@ class TransferServer {
 
   Future<void> start() async {
     if (_server != null) return;
-    final ctx = (_identity ?? Identity.instance).serverContext();
+    final ctx = (identityOverride ?? Identity.instance).serverContext();
     final addr = address ?? InternetAddress.anyIPv4;
     SecureServerSocket s;
     try {
@@ -34,7 +34,7 @@ class TransferServer {
     }
     _server = s;
     port = s.port;
-    final c = _controller ?? TransferController.instance;
+    final c = controllerOverride ?? TransferController.instance;
     // Failed TLS handshakes arrive as errors; they never stop the server.
     _sub = s.listen(c.handleIncoming, onError: (_) {}, cancelOnError: false);
   }

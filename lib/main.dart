@@ -1,12 +1,42 @@
 import 'package:flutter/material.dart';
 
-import 'screens/debug_screen.dart';
-import 'services/native_bridge.dart';
+import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/transfer_screen.dart';
+import 'services/app_runtime.dart';
+import 'services/settings_service.dart';
+import 'services/transfer_controller.dart';
+import 'strings.dart';
+import 'widgets/incoming_dialog.dart';
+import 'widgets/pairing_dialog.dart';
 
-void main() {
+/// Lets the transfer controller show dialogs and screens from anywhere.
+final navigatorKey = GlobalKey<NavigatorState>();
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  NativeBridge.init();
+  await AppRuntime.instance.init();
+  _registerHooks();
   runApp(const OffGridShareApp());
+  AppRuntime.instance.startServices();
+}
+
+void _registerHooks() {
+  final c = TransferController.instance;
+  c.onPairingCode = (code, name) async {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return false;
+    return showPairingDialog(ctx, code, name);
+  };
+  c.onIncomingOffer = (name, files, total) async {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return false;
+    return showIncomingDialog(ctx, name, files, total);
+  };
+  c.onTransferStarted = () {
+    final nav = navigatorKey.currentState;
+    if (nav != null) openTransferScreen(nav);
+  };
 }
 
 class OffGridShareApp extends StatelessWidget {
@@ -14,10 +44,24 @@ class OffGridShareApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Off-Grid Share',
-      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
-      home: const DebugScreen(),
+    return ListenableBuilder(
+      listenable: Settings.instance,
+      builder: (context, _) {
+        S.lang = Settings.instance.lang == 'tr' ? AppLang.tr : AppLang.en;
+        return MaterialApp(
+          navigatorKey: navigatorKey,
+          title: S.appName,
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+          darkTheme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true, brightness: Brightness.dark),
+          home: Settings.instance.onboarded
+              ? const HomeScreen()
+              : OnboardingScreen(
+                  onDone: () => navigatorKey.currentState!
+                      .pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen())),
+                ),
+        );
+      },
     );
   }
 }
