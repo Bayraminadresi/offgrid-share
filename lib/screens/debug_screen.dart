@@ -5,9 +5,17 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/identity.dart';
+import '../core/pairing.dart';
+import '../models/peer.dart';
 import '../models/send_file.dart';
+import '../services/history_store.dart';
 import '../services/native_bridge.dart';
+import '../services/peer_store.dart';
 import '../services/permissions.dart';
+import '../services/settings_service.dart';
+import '../services/transfer_controller.dart';
+import '../services/transfer_server.dart';
 
 /// Temporary developer screen collecting spike buttons (removed in T31).
 class DebugScreen extends StatefulWidget {
@@ -101,6 +109,68 @@ class _DebugScreenState extends State<DebugScreen> {
   }
 
   String _file = '';
+  String _e2e = '';
+
+  Future<void> _ensureCore() async {
+    if (!Identity.instance.isLoaded) await Identity.instance.load();
+    await Settings.instance.load();
+    await PeerStore.instance.load();
+    await HistoryStore.instance.load();
+    final c = TransferController.instance;
+    c.onPairingCode ??= (code, name) async =>
+        await _ask('Pairing with $name', 'Code: ${formatCode(code)}', 'Codes match', 'Different');
+    c.onIncomingOffer ??= (name, files, total) async => await _ask(
+        'Incoming from $name', '${files.length} files, ${(total / 1048576).toStringAsFixed(1)} MB',
+        'Accept', 'Reject');
+    c.removeListener(_onController);
+    c.addListener(_onController);
+  }
+
+  void _onController() {
+    final c = TransferController.instance;
+    if (!mounted) return;
+    final mb = c.doneBytes / 1048576;
+    setState(() => _e2e = '${c.direction} ${c.phase.name} ${c.peerName}\n'
+        '${mb.toStringAsFixed(1)} / ${(c.totalBytes / 1048576).toStringAsFixed(1)} MB  '
+        '${(c.speedBps / 1048576).toStringAsFixed(1)} MB/s\n'
+        'outcome: ${c.outcome?.name ?? '-'} ${c.errorCode ?? ''}');
+  }
+
+  Future<bool> _ask(String title, String text, String yes, String no) async {
+    final r = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(text, style: const TextStyle(fontSize: 22)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(no)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
+        ],
+      ),
+    );
+    return r ?? false;
+  }
+
+  Future<void> _hostAndServe() async {
+    await _ensureCore();
+    await _startHotspot();
+    await TransferServer.instance.start();
+    setState(() => _e2e = 'Server on port ${TransferServer.instance.port}');
+  }
+
+  Future<void> _joinPickSend() async {
+    await _ensureCore();
+    await TransferServer.instance.start();
+    await _joinNetwork();
+    final picked = await NativeBridge.pickFiles();
+    if (picked.isEmpty) return;
+    TransferController.instance.clear();
+    await TransferController.instance.send(
+      Peer(name: 'Host', host: _ip.text.trim(), port: defaultPort, fp: ''),
+      [for (final m in picked) SendFile.fromPicked(m)],
+    );
+  }
 
   Future<void> _pickAndHash() async {
     final picked = await NativeBridge.pickFiles();
@@ -190,6 +260,14 @@ class _DebugScreenState extends State<DebugScreen> {
             OutlinedButton(onPressed: () => _writeTest(keep: false), child: const Text('Write + delete')),
           ]),
           SelectableText(_file),
+          const Divider(),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(onPressed: _hostAndServe, child: const Text('Start hotspot + server')),
+            OutlinedButton(onPressed: _joinPickSend, child: const Text('Join + pick + send to IP')),
+            OutlinedButton(
+                onPressed: TransferController.instance.cancel, child: const Text('Cancel transfer')),
+          ]),
+          SelectableText(_e2e),
         ],
       ),
     );
