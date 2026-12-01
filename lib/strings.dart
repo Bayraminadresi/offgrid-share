@@ -8,7 +8,7 @@ class S {
   static String _t(String en, String tr) => lang == AppLang.tr ? tr : en;
 
   static const String appName = 'Off-Grid Share';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
   static const String githubUrl = 'https://github.com/Bayraminadresi/offgrid-share';
 
   // Language
@@ -33,6 +33,17 @@ class S {
   static String get openSettings => _t('Open settings', 'Ayarları aç');
 
   // Onboarding
+  static String get skip => _t('Skip', 'Geç');
+  static String get welcomeTitle => _t('Welcome to Off-Grid Share', 'Off-Grid Share\'e hoş geldin');
+  static String get welcomeText =>
+      _t('Send files from phone to phone, without internet. Choose your language:', 'Dosyaları telefondan telefona internetsiz gönder. Dilini seç:');
+  static String get tour1Title => _t('Same Wi-Fi? Just open the app', 'Aynı Wi-Fi\'da mısınız? Uygulamayı açın');
+  static String get tour2Title => _t('No Wi-Fi? Make your own network', 'Wi-Fi yok mu? Kendi ağını kur');
+  static String get tour3Title => _t('Pair once with a code', 'Bir kez kodla eşleş');
+  static String get chipNoServer => _t('No server', 'Sunucu yok');
+  static String get chipEncrypted => _t('Encrypted', 'Şifreli');
+  static String get chipNoAccount => _t('No account', 'Hesap yok');
+  static String get chipNoAds => _t('No ads', 'Reklam yok');
   static String get howTitle => _t('How it works', 'Nasıl çalışır');
   static String get howSameWifi => _t(
       'Same Wi-Fi: open the app on both phones. They find each other automatically.',
