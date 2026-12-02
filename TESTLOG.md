@@ -10,12 +10,14 @@ The early B-mode spike buttons (T03–T05, T12–T13, T16) live in git tag `debu
 - [ ] A "Create network" → QR shows; B's Wi-Fi list shows the SSID; "Close network" → SSID disappears (T03, T24)
 - [ ] B "Join network" → scans QR → Android "Connect" dialog → tap → B shows "Connected to A" (T04, T25)
 - [ ] Mobile data ON on both: B mode still works (T05)
-- [ ] Roles swapped (B hosts, A joins) → works (T05)
+- [x] Roles swapped (B hosts, A joins) → works (T05). ✅ 2026-12-02: B created the network, A joined by QR (1.0.7).
 - [ ] Hosting phone lost its own Wi-Fi while hosting? A: ___ B: ___ (T05)
 - [ ] Android 12 (B) with location OFF → "Create network" sends you to location settings (T29)
 - [ ] B → A 1 GB over the hotspot: same code on both, file in `Download/Off-Grid Share`, speed ___ MB/s (T16)
 
 ## Files (T12–T13)
+- [x] Small photo picked from shared storage is sent and written to Downloads on both phones (T12, T13). ✅ 2026-12-02 after 1.0.7. Before 1.0.7 sending failed at once with "A file could not be read or saved": shared-storage fds from MediaProvider (FUSE, lower FS) cannot be re-opened through /proc/self/fd, so files now stream through a pipe.
+- Found 2026-12-02: joining failed without Android's Connect dialog when Wi-Fi was off on the joining phone → 1.0.5 explains it and opens the Wi-Fi panel. The QR scanner opened in landscape → 1.0.6 follows the phone's rotation.
 - [ ] Pick a ≥1 GB video and send: no crash, arrives with the same size (T12)
 - [ ] Receiving the same name twice → `name (1).ext` (T13)
 - [ ] Cancel mid-file → no half file left in `Download/Off-Grid Share` (T13, T11)
@@ -30,7 +32,7 @@ The early B-mode spike buttons (T03–T05, T12–T13, T16) live in git tag `debu
 - [ ] 2 GB with both screens off → file complete, notification showed progress (T23). Huawei with battery optimisation ON: ___ OFF: ___
 
 ## B mode usable (T24–T25)
-- [ ] No shared Wi-Fi: B scans A's QR, taps "Connect" → both see each other, no code asked; B → A and A → B both work (T25)
+- [x] No shared Wi-Fi: B scans A's QR, taps "Connect" → both see each other, no code asked; B → A and A → B both work (T25). ✅ 2026-12-02 with roles swapped (B hosted): a photo went A → B and B → A, same size, in `Download/Off-Grid Share` on both (1.0.7).
 - [ ] Host goes back to Home: banner "Your network is on"; "Close network" from the banner closes it (T24)
 
 ## Remaining screens (T26–T30)

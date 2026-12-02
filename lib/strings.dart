@@ -8,7 +8,7 @@ class S {
   static String _t(String en, String tr) => lang == AppLang.tr ? tr : en;
 
   static const String appName = 'Off-Grid Share';
-  static const String appVersion = '1.0.6';
+  static const String appVersion = '1.0.7';
   static const String license = 'MIT';
   static const String githubUrl = 'https://github.com/Bayraminadresi/offgrid-share';
 

@@ -12,7 +12,8 @@ class SendFile {
   SendFile({required this.name, required this.size, required this.open, required this.close});
 
   /// A picked/shared content uri {uri, name, size}. The fd is opened in
-  /// [open] and read through /proc/self/fd (no copy to cache).
+  /// [open]: the read end of a pipe fed by the native side, read through
+  /// /proc/self/fd (no copy to cache; shared-storage fds cannot be re-opened).
   factory SendFile.fromPicked(Map<String, dynamic> m) {
     int? fd;
     return SendFile(
