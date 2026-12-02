@@ -8,7 +8,7 @@ class S {
   static String _t(String en, String tr) => lang == AppLang.tr ? tr : en;
 
   static const String appName = 'Off-Grid Share';
-  static const String appVersion = '1.0.4';
+  static const String appVersion = '1.0.5';
   static const String license = 'MIT';
   static const String githubUrl = 'https://github.com/Bayraminadresi/offgrid-share';
 
@@ -190,6 +190,11 @@ class S {
   static String get wifiPermText => _t(
       'To create or join a network, Android needs the "Nearby devices" (or location) permission. The app does not use your location.',
       'Ağ kurmak ya da katılmak için Android "Yakındaki cihazlar" (ya da konum) iznini istiyor. Uygulama konumunu kullanmaz.');
+  static String get wifiOffTitle => _t('Turn on Wi-Fi', "Wi-Fi'ı aç");
+  static String get wifiOffText => _t(
+      "Wi-Fi is off on this phone. Turn it on to join the other phone's network. You do not need to connect to any Wi-Fi network.",
+      "Bu telefonda Wi-Fi kapalı. Diğer telefonun ağına katılmak için Wi-Fi'ı aç. Herhangi bir Wi-Fi ağına bağlanman gerekmez.");
+  static String get turnOnWifi => _t('Turn on Wi-Fi', "Wi-Fi'ı aç");
   static String get locationOffTitle => _t('Turn on location', 'Konumu aç');
   static String get locationOffText => _t(
       'On this Android version, location must be on to create or join a network. The app does not read your location.',
@@ -217,6 +222,7 @@ class S {
             'Ağ kurulamadı. Wi-Fi erişim noktasını kapatıp tekrar dene.'),
         'join_failed' => _t('Could not join the network.', 'Ağa katılınamadı.'),
         'location_off' => _t('Location is off.', 'Konum kapalı.'),
+        'wifi_off' => _t('Wi-Fi is off. Turn it on, then scan again.', 'Wi-Fi kapalı. Açıp yeniden tara.'),
         'permission_denied' || 'permission_denied_forever' =>
           _t('Permission denied.', 'İzin verilmedi.'),
         'pairing_failed' => _t('The codes were not confirmed. Not paired.', 'Kodlar onaylanmadı. Eşleşilmedi.'),

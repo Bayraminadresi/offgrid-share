@@ -58,6 +58,19 @@ class MainActivity : FlutterActivity() {
                         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
                         result.success(lm.isLocationEnabled)
                     }
+                    "isWifiEnabled" -> {
+                        val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+                        result.success(wm.isWifiEnabled)
+                    }
+                    "openWifiPanel" -> {
+                        // Apps cannot switch Wi-Fi on since Android 10; the panel lets the user do it in place.
+                        try {
+                            startActivity(Intent(Settings.Panel.ACTION_WIFI))
+                        } catch (_: Exception) {
+                            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+                        }
+                        result.success(null)
+                    }
                     "openLocationSettings" -> {
                         startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
                         result.success(null)

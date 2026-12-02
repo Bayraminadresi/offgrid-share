@@ -144,7 +144,7 @@ class HotspotHelper(context: Context, private val onEvent: (String) -> Unit) {
         }
         netCallback = cb
         try {
-            cm.requestNetwork(req, cb, 30000)
+            cm.requestNetwork(req, cb, 60000)
         } catch (e: Exception) {
             netCallback = null
             if (!replied) {

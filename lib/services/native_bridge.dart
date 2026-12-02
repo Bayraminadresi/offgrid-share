@@ -53,6 +53,11 @@ class NativeBridge {
   static Future<bool> isLocationEnabled() async =>
       await _ch.invokeMethod<bool>('isLocationEnabled') ?? false;
 
+  static Future<bool> isWifiEnabled() async => await _ch.invokeMethod<bool>('isWifiEnabled') ?? true;
+
+  /// Android's Wi-Fi panel (apps cannot turn Wi-Fi on themselves).
+  static Future<void> openWifiPanel() => _ch.invokeMethod('openWifiPanel');
+
   static Future<void> openLocationSettings() => _ch.invokeMethod('openLocationSettings');
 
   /// Returns {ssid, password, security, ip}. Throws PlatformException('hotspot_failed').

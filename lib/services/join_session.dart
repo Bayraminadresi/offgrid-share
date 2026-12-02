@@ -77,6 +77,10 @@ class JoinSession extends ChangeNotifier {
     hostName = qr.name;
     _set(JoinState.connecting);
     AppRuntime.instance.joinActive = true;
+    if (!await NativeBridge.isWifiEnabled()) {
+      _fail('wifi_off');
+      return;
+    }
     final ok = await NativeBridge.joinNetwork(qr.ssid, qr.pw, qr.sec);
     if (!ok) {
       _fail('join_failed');

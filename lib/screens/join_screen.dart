@@ -41,7 +41,7 @@ class _JoinScreenState extends State<JoinScreen> {
   }
 
   Future<void> _scan() async {
-    final err = await Permissions.ensureWifiPermission(context);
+    final err = await Permissions.ensureWifiPermission(context, needWifiOn: true);
     if (!mounted) return;
     setState(() => _permError = err);
     if (err != null) return;

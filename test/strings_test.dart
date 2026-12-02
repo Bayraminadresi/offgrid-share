@@ -6,7 +6,7 @@ void main() {
     const codes = [
       'identity_mismatch', 'busy', 'rejected', 'cancelled', 'hash', 'io', 'protocol', 'timeout',
       'connection_lost', 'hotspot_failed', 'join_failed', 'location_off', 'permission_denied',
-      'pairing_failed',
+      'pairing_failed', 'wifi_off',
     ];
     for (final lang in AppLang.values) {
       S.lang = lang;
