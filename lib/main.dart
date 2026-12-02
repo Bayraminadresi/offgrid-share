@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -57,6 +57,7 @@ class OffGridShareApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
           darkTheme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true, brightness: Brightness.dark),
+          themeMode: Settings.instance.themeMode,
           home: Settings.instance.onboarded
               ? const HomeScreen()
               : OnboardingScreen(

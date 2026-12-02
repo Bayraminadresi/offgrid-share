@@ -32,6 +32,16 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "deviceModel" -> result.success(Build.MODEL)
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+                    "apkPath" -> result.success(applicationInfo.sourceDir)
+                    "openUrl" -> {
+                        val ok = try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url"))))
+                            true
+                        } catch (_: Exception) {
+                            false
+                        }
+                        result.success(ok)
+                    }
                     "isLocationEnabled" -> {
                         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
                         result.success(lm.isLocationEnabled)

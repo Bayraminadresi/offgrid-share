@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'native_bridge.dart';
 
-/// User settings (shared_preferences): deviceName, lang, onboarded.
+/// User settings (shared_preferences): deviceName, lang, theme, onboarded.
 class Settings extends ChangeNotifier {
   Settings._();
   static final Settings instance = Settings._();
@@ -12,6 +12,7 @@ class Settings extends ChangeNotifier {
   String deviceName = 'Android';
   String lang = 'en';
   bool onboarded = false;
+  ThemeMode themeMode = ThemeMode.system;
 
   /// [defaultName] replaces the native device model (tests).
   Future<void> load({String? defaultName}) async {
@@ -19,6 +20,11 @@ class Settings extends ChangeNotifier {
     deviceName = p.getString('deviceName') ?? defaultName ?? await NativeBridge.deviceModel();
     lang = p.getString('lang') == 'tr' ? 'tr' : 'en';
     onboarded = p.getBool('onboarded') ?? false;
+    themeMode = switch (p.getString('theme')) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
     notifyListeners();
   }
 
@@ -39,6 +45,12 @@ class Settings extends ChangeNotifier {
   Future<void> setOnboarded(bool value) async {
     onboarded = value;
     await _prefs?.setBool('onboarded', value);
+    notifyListeners();
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    themeMode = mode;
+    await _prefs?.setString('theme', mode.name);
     notifyListeners();
   }
 }

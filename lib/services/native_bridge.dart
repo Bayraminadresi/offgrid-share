@@ -41,6 +41,13 @@ class NativeBridge {
   static Future<String> deviceModel() async =>
       await _ch.invokeMethod<String>('deviceModel') ?? 'Android';
 
+  /// Path of the installed APK, for sharing the app itself.
+  static Future<String?> apkPath() => _ch.invokeMethod<String>('apkPath');
+
+  /// Opens a web page in the browser.
+  static Future<bool> openUrl(String url) async =>
+      await _ch.invokeMethod<bool>('openUrl', {'url': url}) ?? false;
+
   static Future<int> sdkInt() async => await _ch.invokeMethod<int>('sdkInt') ?? 30;
 
   static Future<bool> isLocationEnabled() async =>

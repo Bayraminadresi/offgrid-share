@@ -8,7 +8,8 @@ class S {
   static String _t(String en, String tr) => lang == AppLang.tr ? tr : en;
 
   static const String appName = 'Off-Grid Share';
-  static const String appVersion = '1.0.1';
+  static const String appVersion = '1.0.2';
+  static const String license = 'MIT';
   static const String githubUrl = 'https://github.com/Bayraminadresi/offgrid-share';
 
   // Language
@@ -164,6 +165,24 @@ class S {
   static String get myFingerprint => _t('This phone\'s key', 'Bu telefonun anahtarı');
   static String get privacy => _t('Privacy', 'Gizlilik');
   static String get version => _t('Version', 'Sürüm');
+  static String get appearance => _t('Appearance', 'Görünüm');
+  static String get theme => _t('Theme', 'Tema');
+  static String get themeSystem => _t('System', 'Sistem');
+  static String get themeLight => _t('Light', 'Açık');
+  static String get themeDark => _t('Dark', 'Koyu');
+  static String get about => _t('About', 'Hakkında');
+  static String get showTour => _t('Show the tour again', 'Tanıtımı tekrar göster');
+  static String get shareApp => _t('Share the app', 'Uygulamayı paylaş');
+  static String get shareAppLink => _t('Share download link', 'İndirme bağlantısını paylaş');
+  static String get shareAppApk => _t('Send the app file (APK)', 'Uygulama dosyasını (APK) gönder');
+  static String get shareAppApkSub =>
+      _t('Works without internet: Quick Share, Bluetooth', 'İnternetsiz çalışır: Quick Share, Bluetooth');
+  static String get shareAppText => _t(
+        'Off-Grid Share sends files from phone to phone without internet, end-to-end encrypted: $githubUrl',
+        'Off-Grid Share dosyaları telefondan telefona internetsiz ve uçtan uca şifreli gönderir: $githubUrl',
+      );
+  static String get shareFailed => _t('Could not share', 'Paylaşılamadı');
+  static String get sourceCode => _t('Source code', 'Kaynak kodu');
   static String get saveFolder => _t('Files are saved to Download/Off-Grid Share.', 'Dosyalar Download/Off-Grid Share klasörüne kaydedilir.');
 
   // Permissions

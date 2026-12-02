@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Building blocks of the first-run tour, shared in look with the other apps:
 /// a big colored panel with a drawing of the feature, then a short title and text.

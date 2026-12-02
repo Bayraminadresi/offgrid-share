@@ -21,7 +21,7 @@ Both phones can send and receive. Photos, videos and any other file, many at onc
 - **End-to-end encrypted (TLS).** Every phone creates its own key on first start. The first time two phones connect, both show the same 6-digit code; after you confirm it they are paired and the key is checked on every transfer. Joining with the QR code pairs the phones without a code, because the QR carries the key fingerprint.
 - **Nothing is saved without your OK.** Every incoming transfer has to be accepted. Each file is checked with SHA-256 after it arrives.
 - **No server, no account, no analytics, no ads, no crash reports.** The app only connects to local IP addresses.
-- **Why the "internet" permission?** Android requires it for any network socket, even a local one. The app never talks to the internet. App data is excluded from cloud backups.
+- **Why the "internet" permission?** Android requires it for any network socket, even a local one. The app never talks to the internet. App data, including the phone's key, is excluded from cloud backups and device-to-device transfers.
 - **Open source.** Anyone can check that the app does exactly what is described here.
 
-Received files are saved to `Download/Off-Grid Share`. English and Turkish.
+Received files are saved to `Download/Off-Grid Share`. English and Turkish. Light, dark or system theme. **Share the app** from Settings: send the download link, or the app file itself over Quick Share or Bluetooth, without internet.

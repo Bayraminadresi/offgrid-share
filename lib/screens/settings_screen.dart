@@ -1,12 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/identity.dart';
 import '../services/app_runtime.dart';
+import '../services/app_share.dart';
+import '../services/native_bridge.dart';
 import '../services/peer_store.dart';
 import '../services/settings_service.dart';
 import '../strings.dart';
+import 'onboarding_screen.dart';
 
-/// Phone name, language, paired phones, own key, privacy, version.
+/// Phone name, language, theme, paired phones, own key, privacy, about.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -43,6 +46,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: Theme.of(context).colorScheme.primary)),
       );
 
+  Widget _block(String title, Widget child) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Text(title), const SizedBox(height: 8), SizedBox(width: double.infinity, child: child)],
+        ),
+      );
+
+  Future<void> _shareApp() async {
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.link),
+              title: Text(S.shareAppLink),
+              onTap: () => Navigator.pop(c, 0),
+            ),
+            ListTile(
+              leading: const Icon(Icons.android),
+              title: Text(S.shareAppApk),
+              subtitle: Text(S.shareAppApkSub),
+              onTap: () => Navigator.pop(c, 1),
+            ),
+          ],
+        ),
+      ),
+    );
+    try {
+      if (choice == 0) await AppShare.shareLink();
+      if (choice == 1) await AppShare.shareApk();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.shareFailed)));
+    }
+  }
+
+  void _showTour() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (c) => OnboardingScreen(onDone: () => Navigator.of(c).pop())),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -66,13 +114,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             _section(S.language),
-            RadioGroup<String>(
-              groupValue: Settings.instance.lang,
-              onChanged: (v) => Settings.instance.setLang(v ?? 'en'),
-              child: const Column(children: [
-                RadioListTile<String>(value: 'en', title: Text(S.langEnglish)),
-                RadioListTile<String>(value: 'tr', title: Text(S.langTurkish)),
-              ]),
+            _block(
+              S.language,
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'en', label: Text(S.langEnglish)),
+                  ButtonSegment(value: 'tr', label: Text(S.langTurkish)),
+                ],
+                selected: {Settings.instance.lang},
+                onSelectionChanged: (v) => Settings.instance.setLang(v.first),
+              ),
+            ),
+            _section(S.appearance),
+            _block(
+              S.theme,
+              SegmentedButton<ThemeMode>(
+                segments: [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: const Icon(Icons.brightness_auto_outlined),
+                    label: Text(S.themeSystem),
+                  ),
+                  ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), label: Text(S.themeLight)),
+                  ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), label: Text(S.themeDark)),
+                ],
+                selected: {Settings.instance.themeMode},
+                onSelectionChanged: (v) => Settings.instance.setThemeMode(v.first),
+              ),
             ),
             _section(S.pairedPhones),
             if (peers.isEmpty)
@@ -105,8 +173,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(leading: const Icon(Icons.lock), title: Text(S.privacyTls)),
             ListTile(leading: const Icon(Icons.visibility_off), title: Text(S.privacyNothingLeaves)),
             ListTile(leading: const Icon(Icons.folder), title: Text(S.saveFolder)),
-            _section(S.version),
-            const ListTile(title: Text('${S.appName} ${S.appVersion}'), subtitle: Text(S.githubUrl)),
+            _section(S.about),
+            ListTile(leading: const Icon(Icons.slideshow_outlined), title: Text(S.showTour), onTap: _showTour),
+            ListTile(leading: const Icon(Icons.ios_share), title: Text(S.shareApp), onTap: _shareApp),
+            ListTile(
+              leading: const Icon(Icons.code),
+              title: Text(S.sourceCode),
+              subtitle: const Text(S.githubUrl),
+              onTap: () => NativeBridge.openUrl(S.githubUrl),
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(S.version),
+              subtitle: const Text('${S.appVersion} · ${S.license}'),
+            ),
             const SizedBox(height: 24),
           ]),
         );
