@@ -33,6 +33,18 @@ class MainActivity : FlutterActivity() {
                     "deviceModel" -> result.success(Build.MODEL)
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     "apkPath" -> result.success(applicationInfo.sourceDir)
+                    "appIcon" -> {
+                        // The launcher icon as PNG, so the first-run tour shows exactly the home screen icon.
+                        val size = call.argument<Int>("size") ?: 432
+                        val icon = packageManager.getApplicationIcon(packageName)
+                        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+                        val canvas = android.graphics.Canvas(bmp)
+                        icon.setBounds(0, 0, size, size)
+                        icon.draw(canvas)
+                        val out = java.io.ByteArrayOutputStream()
+                        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                        result.success(out.toByteArray())
+                    }
                     "openUrl" -> {
                         val ok = try {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url"))))

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/settings_service.dart';
@@ -38,7 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         TourPageData(
           panel: scheme.primaryContainer,
           // The launcher icon is still Flutter's default, so the tour draws its own mark.
-          art: const _LogoArt(),
+          art: TourAppIconArt(appName: S.appName, channel: const MethodChannel('offgrid_share/native')),
           title: S.welcomeTitle,
           text: S.welcomeText,
           extra: TourLanguageChoice<AppLang>(
@@ -76,53 +77,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 // Drawings, each on a 280 x 230 canvas.
 
 /// App mark: two phones exchanging a file, and the app name.
-class _LogoArt extends StatelessWidget {
-  const _LogoArt();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget phone() => Container(
-      width: 30,
-      height: 52,
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.onPrimary, width: 4),
-        borderRadius: BorderRadius.circular(8),
-      ),
-    );
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 140,
-          height: 140,
-          decoration: BoxDecoration(
-            color: scheme.primary,
-            shape: BoxShape.circle,
-            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8))],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              phone(),
-              const SizedBox(width: 6),
-              Icon(Icons.sync_alt, color: scheme.onPrimary, size: 30),
-              const SizedBox(width: 6),
-              phone(),
-            ],
-          ),
-        ),
-        const SizedBox(height: 22),
-        Text(
-          S.appName,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: scheme.onPrimaryContainer, letterSpacing: 0.3),
-        ),
-      ],
-    );
-  }
-}
-
 /// A file card shown on a phone screen.
 Widget _fileTile(Color accent) => Container(
   margin: const EdgeInsets.symmetric(horizontal: 10),

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="120" alt="Off-Grid Share logo"></p>
+
 <h1 align="center">Off-Grid Share</h1>
 
 <p align="center"><b>Send files from phone to phone. No internet, no server, no account. End-to-end encrypted.</b></p>
