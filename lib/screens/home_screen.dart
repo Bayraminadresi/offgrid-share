@@ -2,25 +2,19 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../models/peer.dart';
-import '../models/send_file.dart';
-import '../services/discovery.dart';
+import '../services/history_store.dart';
 import '../services/host_session.dart';
 import '../services/join_session.dart';
 import '../services/native_bridge.dart';
-import '../services/peer_store.dart';
-import '../services/permissions.dart';
-import '../services/transfer_controller.dart';
 import '../strings.dart';
 import '../widgets/format.dart';
+import '../widgets/open_file.dart';
 import 'history_screen.dart';
 import 'host_screen.dart';
-import 'join_screen.dart';
+import 'send_screen.dart';
 import 'settings_screen.dart';
 
-/// Files picked or shared, waiting for a peer tap: [{uri, name, size}].
-final pendingFiles = ValueNotifier<List<Map<String, dynamic>>>([]);
-
+/// Home: "Share files" and "Receive files", then the most recent files.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -36,10 +30,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     // Files shared from another app: on cold start and while already open.
-    NativeBridge.takeSharedFiles().then((f) {
-      if (f.isNotEmpty) pendingFiles.value = f;
-    }).catchError((Object _) {});
-    _sharedSub = NativeBridge.sharedFiles.listen((f) => pendingFiles.value = f);
+    NativeBridge.takeSharedFiles().then(_shared).catchError((Object _) {});
+    _sharedSub = NativeBridge.sharedFiles.listen(_shared);
     JoinSession.instance.addListener(_onJoin);
   }
 
@@ -50,89 +42,66 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _shared(List<Map<String, dynamic>> files) {
+    if (files.isEmpty || !mounted) return;
+    pendingFiles.value = files;
+    if (!SendScreen.isOpen) _openSend();
+  }
+
   void _onJoin() {
     final s = JoinSession.instance.state;
-    if (s == JoinState.lost && _lastJoin != JoinState.lost && mounted) _snack(S.networkLost);
+    if (s == JoinState.lost && _lastJoin != JoinState.lost && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(S.networkLost)));
+    }
     _lastJoin = s;
   }
 
-  Future<void> _pick({required bool media}) async {
-    final picked = await NativeBridge.pickFiles(media: media);
-    if (picked.isEmpty) return;
-    final known = {for (final f in pendingFiles.value) f['uri']};
-    pendingFiles.value = [
-      ...pendingFiles.value,
-      for (final f in picked)
-        if (!known.contains(f['uri'])) f,
-    ];
+  void _openSend() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SendScreen()));
+
+  void _openReceive() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HostScreen()));
+
+  String _time(DateTime d) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final now = DateTime.now();
+    final today = d.year == now.year && d.month == now.month && d.day == now.day;
+    final clock = '${two(d.hour)}:${two(d.minute)}';
+    return today ? clock : '${two(d.day)}.${two(d.month)} $clock';
   }
 
-  void _snack(String text) =>
-      ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(text)));
-
-  Future<void> _tapPeer(Peer peer) async {
-    final files = pendingFiles.value;
-    if (files.isEmpty) {
-      _snack(S.pickFirst);
-      return;
-    }
-    final c = TransferController.instance;
-    if (c.active) {
-      _snack(S.busyNow);
-      return;
-    }
-    await Permissions.ensureNotification();
-    c.clear();
-    await c.send(peer, [for (final m in files) SendFile.fromPicked(m)]);
-  }
-
-  Widget _filesBar() => ValueListenableBuilder(
-        valueListenable: pendingFiles,
-        builder: (context, files, _) {
-          if (files.isEmpty) return const SizedBox.shrink();
-          final total = files.fold<int>(0, (a, f) => a + ((f['size'] as num?)?.toInt() ?? 0));
-          return Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: ListTile(
-              leading: const Icon(Icons.attach_file),
-              title: Text(S.filesSummary(files.length, formatSize(total))),
-              subtitle: Text(S.tapToSend),
-              trailing: TextButton(onPressed: () => pendingFiles.value = [], child: Text(S.clearFiles)),
-            ),
-          );
-        },
-      );
-
-  Widget _peerList() => ListenableBuilder(
-        listenable: Listenable.merge([Discovery.instance, PeerStore.instance]),
+  Widget _recent() => ListenableBuilder(
+        listenable: HistoryStore.instance,
         builder: (context, _) {
-          final peers = Discovery.instance.peers;
-          if (peers.isEmpty) {
+          final items = [
+            for (final e in HistoryStore.instance.all)
+              if (e.outcome == 'ok')
+                for (final f in e.files) (e, f),
+          ].take(8).toList();
+          if (items.isEmpty) {
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Row(children: [
-                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                const SizedBox(width: 16),
-                Expanded(child: Text(S.searching)),
-              ]),
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(S.noRecentFiles, style: Theme.of(context).textTheme.bodyMedium),
             );
           }
-          return Column(children: [
-            for (final p in peers)
-              Card(
-                child: ListTile(
-                  leading: Icon(p.manual ? Icons.wifi_tethering : Icons.smartphone),
-                  title: Text(p.name),
-                  subtitle: PeerStore.instance.isPaired(p.fp)
-                      ? Row(children: [
-                          const Icon(Icons.verified, size: 16, color: Colors.green),
-                          const SizedBox(width: 4),
-                          Text(S.paired),
-                        ])
-                      : null,
-                  trailing: const Icon(Icons.send),
-                  onTap: () => _tapPeer(p),
+          final scheme = Theme.of(context).colorScheme;
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(S.tapToOpen, style: Theme.of(context).textTheme.bodySmall),
+            for (final (e, f) in items)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: e.dir == 'received' ? scheme.secondaryContainer : scheme.primaryContainer,
+                  child: Icon(e.dir == 'received' ? Icons.download : Icons.upload, size: 20),
                 ),
+                title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  '${e.dir == 'received' ? S.receivedFrom(e.peer) : S.sentTo(e.peer)} · ${_time(e.at)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Text(formatSize(f.size), style: Theme.of(context).textTheme.bodySmall),
+                onTap: f.uri == null ? null : () => openFile(context, f.uri!),
               ),
           ]);
         },
@@ -140,6 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text(S.appName),
@@ -147,14 +117,12 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: S.history,
             icon: const Icon(Icons.history),
-            onPressed: () =>
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           ),
           IconButton(
             tooltip: S.settings,
             icon: const Icon(Icons.settings),
-            onPressed: () =>
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
       ),
@@ -162,56 +130,87 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           const SessionBanners(),
-          _filesBar(),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                child: _ActionCard(
+                  icon: Icons.upload_rounded,
+                  title: S.shareFiles,
+                  subtitle: S.shareFilesSub,
+                  color: scheme.primaryContainer,
+                  onColor: scheme.onPrimaryContainer,
+                  onTap: _openSend,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ActionCard(
+                  icon: Icons.download_rounded,
+                  title: S.receiveFiles,
+                  subtitle: S.receiveFilesSub,
+                  color: scheme.secondaryContainer,
+                  onColor: scheme.onSecondaryContainer,
+                  onTap: _openReceive,
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 24),
           Row(children: [
-            Expanded(
-              child: FilledButton.tonalIcon(
-                onPressed: () => _pick(media: false),
-                icon: const Icon(Icons.folder_open),
-                label: Text(S.files),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.tonalIcon(
-                onPressed: () => _pick(media: true),
-                icon: const Icon(Icons.photo_library_outlined),
-                label: Text(S.photosVideos),
-              ),
+            Expanded(child: Text(S.recentFiles, style: Theme.of(context).textTheme.titleMedium)),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
+              child: Text(S.seeAll),
             ),
           ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () =>
-                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HostScreen())),
-                icon: const Icon(Icons.wifi_tethering),
-                label: Text(S.createNetwork),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () =>
-                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JoinScreen())),
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(S.joinNetwork),
-              ),
-            ),
-          ]),
-          const SizedBox(height: 20),
-          Text(S.nearbyPhones, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          _peerList(),
+          _recent(),
         ],
       ),
     );
   }
 }
 
-/// Banners while this phone hosts a network or has joined one.
+/// A large tappable card: icon, title, one line of explanation.
+class _ActionCard extends StatelessWidget {
+  final IconData icon;
+  final String title, subtitle;
+  final Color color, onColor;
+  final VoidCallback onTap;
+  const _ActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 40, color: onColor),
+            const SizedBox(height: 14),
+            Text(title, style: t.titleLarge?.copyWith(color: onColor, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: t.bodySmall?.copyWith(color: onColor)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Banners while this phone is receiving (its own network) or has joined a receiver.
 class SessionBanners extends StatelessWidget {
   const SessionBanners({super.key});
 
@@ -232,8 +231,7 @@ class SessionBanners extends StatelessWidget {
                 IconButton(
                   tooltip: S.showQr,
                   icon: const Icon(Icons.qr_code_2),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HostScreen())),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HostScreen())),
                 ),
                 IconButton(tooltip: S.closeNetwork, icon: const Icon(Icons.close), onPressed: host.stop),
               ]),

@@ -46,6 +46,9 @@ class JoinSession extends ChangeNotifier {
 
   JoinState state = JoinState.idle;
   String hostName = '';
+
+  /// The receiving phone after a successful join (send to it right away).
+  Peer? joinedPeer;
   String? errorCode;
   StreamSubscription<void>? _lostSub;
 
@@ -109,8 +112,8 @@ class JoinSession extends ChangeNotifier {
       }
       if (hs.paired) await PeerStore.instance.add(hs.peerFp, hs.peerName);
       hostName = hs.peerName;
-      Discovery.instance.addManual(
-          Peer(name: hs.peerName, host: qr.ip, port: qr.port, fp: hs.peerFp, manual: true));
+      joinedPeer = Peer(name: hs.peerName, host: qr.ip, port: qr.port, fp: hs.peerFp, manual: true);
+      Discovery.instance.addManual(joinedPeer!);
       _set(JoinState.connected);
     } on HandshakeException catch (e) {
       await NativeBridge.leaveNetwork();
@@ -120,6 +123,7 @@ class JoinSession extends ChangeNotifier {
 
   void _fail(String code) {
     errorCode = code;
+    joinedPeer = null;
     AppRuntime.instance.joinActive = false;
     AppRuntime.instance.sessionEnded();
     _set(JoinState.failed);
@@ -127,6 +131,7 @@ class JoinSession extends ChangeNotifier {
 
   void _onLost() {
     if (state != JoinState.connected && state != JoinState.connecting) return;
+    joinedPeer = null;
     Discovery.instance.clearManual();
     AppRuntime.instance.joinActive = false;
     AppRuntime.instance.sessionEnded();
@@ -135,6 +140,7 @@ class JoinSession extends ChangeNotifier {
 
   Future<void> leave() async {
     await NativeBridge.leaveNetwork();
+    joinedPeer = null;
     Discovery.instance.clearManual();
     AppRuntime.instance.joinActive = false;
     AppRuntime.instance.sessionEnded();

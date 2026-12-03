@@ -9,7 +9,10 @@ class SendFile {
   final Stream<List<int>> Function() open;
   final Future<void> Function() close;
 
-  SendFile({required this.name, required this.size, required this.open, required this.close});
+  /// Content uri of the source file, kept in the history so it can be opened later.
+  final String? uri;
+
+  SendFile({required this.name, required this.size, required this.open, required this.close, this.uri});
 
   /// A picked/shared content uri {uri, name, size}. The fd is opened in
   /// [open]: the read end of a pipe fed by the native side, read through
@@ -19,6 +22,7 @@ class SendFile {
     return SendFile(
       name: '${m['name']}',
       size: (m['size'] as num).toInt(),
+      uri: '${m['uri']}',
       open: () => Stream.fromFuture(NativeBridge.openRead('${m['uri']}')).asyncExpand((r) {
         fd = (r['fd'] as num).toInt();
         return File('/proc/self/fd/$fd').openRead();

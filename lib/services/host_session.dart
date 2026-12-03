@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/identity.dart';
 import '../core/pairing.dart';
+import '../models/peer.dart';
 import 'app_runtime.dart';
 import 'discovery.dart';
 import 'native_bridge.dart';
@@ -24,6 +25,9 @@ class HostSession extends ChangeNotifier {
   String qrData = '';
   String ssid = '';
   String? joinedName;
+
+  /// The phone that joined this network (send files back to it).
+  Peer? joinedPeer;
   String? errorCode;
   String _token = '';
   StreamSubscription<void>? _stoppedSub;
@@ -34,6 +38,7 @@ class HostSession extends ChangeNotifier {
     if (isOpen) return;
     state = HostState.starting;
     joinedName = null;
+    joinedPeer = null;
     errorCode = null;
     notifyListeners();
     AppRuntime.instance.hostActive = true;
@@ -61,6 +66,7 @@ class HostSession extends ChangeNotifier {
       c.onHello = (peer) {
         Discovery.instance.addManual(peer);
         joinedName = peer.name;
+        joinedPeer = peer;
         notifyListeners();
       };
       _stoppedSub ??= NativeBridge.hotspotStopped.listen((_) => _closed(HostState.closed));
@@ -88,6 +94,7 @@ class HostSession extends ChangeNotifier {
     _token = '';
     qrData = '';
     joinedName = null;
+    joinedPeer = null;
     final c = TransferController.instance;
     c.tokenValid = (_) => false;
     c.onHello = null;

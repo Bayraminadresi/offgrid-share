@@ -4,7 +4,8 @@ import '../core/transfer_engine.dart';
 import '../services/transfer_controller.dart';
 import '../strings.dart';
 import '../widgets/format.dart';
-import 'home_screen.dart';
+import '../widgets/open_file.dart';
+import 'send_screen.dart';
 
 /// Progress of the single active transfer; opened by `onTransferStarted`.
 class TransferScreen extends StatelessWidget {
@@ -30,10 +31,32 @@ class TransferScreen extends StatelessWidget {
     }
   }
 
+  /// "Done": back to Home (a successful send also leaves the share screen).
   void _done(BuildContext context, TransferController c) {
-    if (c.outcome == TransferOutcome.ok && c.direction == 'send') pendingFiles.value = [];
+    final sentOk = c.outcome == TransferOutcome.ok && c.direction == 'send';
     c.clear();
-    Navigator.of(context).pop();
+    final nav = Navigator.of(context);
+    if (sentOk) {
+      nav.popUntil((r) => r.isFirst);
+    } else {
+      nav.pop();
+    }
+  }
+
+  /// Sender: back to the share screen with the same files, to pick another phone.
+  void _another(BuildContext context, TransferController c) {
+    c.clear();
+    final nav = Navigator.of(context)..pop();
+    if (!SendScreen.isOpen) nav.push(MaterialPageRoute(builder: (_) => const SendScreen()));
+  }
+
+  /// Receiver: pick files and send them to the phone that just sent.
+  void _sendBack(BuildContext context, TransferController c) {
+    final peer = c.lastPeer;
+    c.clear();
+    Navigator.of(context)
+      ..pop()
+      ..push(MaterialPageRoute(builder: (_) => SendScreen(target: peer)));
   }
 
   @override
@@ -74,6 +97,11 @@ class TransferScreen extends StatelessWidget {
                 LinearProgressIndicator(
                     value: c.phase == TransferPhase.transferring || finished ? pct : null, minHeight: 8),
                 const SizedBox(height: 20),
+                if (finished && ok)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(S.tapToOpen, style: Theme.of(context).textTheme.bodySmall),
+                  ),
                 for (final f in c.files)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -81,15 +109,31 @@ class TransferScreen extends StatelessWidget {
                     title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: LinearProgressIndicator(value: f.size == 0 ? (ok ? 1 : 0) : f.done / f.size),
                     trailing: Text(formatSize(f.size)),
+                    onTap: finished && ok && f.uri != null ? () => openFile(context, f.uri!) : null,
                   ),
               ],
             ),
             bottomNavigationBar: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: finished
-                    ? FilledButton(onPressed: () => _done(context, c), child: Text(S.done))
-                    : OutlinedButton(onPressed: c.cancel, child: Text(S.cancel)),
+                child: !finished
+                    ? OutlinedButton(onPressed: c.cancel, child: Text(S.cancel))
+                    : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        if (ok && c.direction == 'send')
+                          OutlinedButton.icon(
+                            onPressed: () => _another(context, c),
+                            icon: const Icon(Icons.forward),
+                            label: Text(S.sendToAnother),
+                          ),
+                        if (ok && c.direction == 'receive' && c.lastPeer != null)
+                          OutlinedButton.icon(
+                            onPressed: () => _sendBack(context, c),
+                            icon: const Icon(Icons.reply),
+                            label: Text(S.sendBack),
+                          ),
+                        if (ok) const SizedBox(height: 8),
+                        FilledButton(onPressed: () => _done(context, c), child: Text(S.done)),
+                      ]),
               ),
             ),
           ),

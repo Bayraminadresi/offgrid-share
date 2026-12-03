@@ -8,7 +8,7 @@ class S {
   static String _t(String en, String tr) => lang == AppLang.tr ? tr : en;
 
   static const String appName = 'Off-Grid Share';
-  static const String appVersion = '1.0.7';
+  static const String appVersion = '1.1.0';
   static const String license = 'MIT';
   static const String githubUrl = 'https://github.com/Bayraminadresi/offgrid-share';
 
@@ -50,8 +50,8 @@ class S {
       'Same Wi-Fi: open the app on both phones. They find each other automatically.',
       'Aynı Wi-Fi: iki telefonda da uygulamayı aç. Birbirlerini kendiliğinden bulurlar.');
   static String get howCreate => _t(
-      'No shared Wi-Fi: one phone taps "Create network" and shows a QR code. The other taps "Join network" and scans it.',
-      'Ortak Wi-Fi yoksa: bir telefon "Ağ kur"a dokunur ve QR kod gösterir. Diğeri "Ağa katıl"a dokunup okutur.');
+      'No shared Wi-Fi: the receiver taps "Receive files" and shows a QR code. The sender taps "Share files" and scans it.',
+      'Ortak Wi-Fi yoksa: alan telefon "Dosya al"a dokunur ve QR kod gösterir. Gönderen "Dosya paylaş"a dokunup okutur.');
   static String get howPair => _t(
       'The first time two phones connect, both show the same 6-digit code. Check it, then you are paired.',
       'İki telefon ilk kez bağlanınca ikisinde de aynı 6 haneli kod görünür. Kontrol et, eşleşmiş olursunuz.');
@@ -72,11 +72,33 @@ class S {
   // Home
   static String get nearbyPhones => _t('Nearby phones', 'Yakındaki telefonlar');
   static String get searching => _t(
-      'Looking for phones… Open the app on the other phone, on the same Wi-Fi, or create a network.',
-      'Telefon aranıyor… Diğer telefonda uygulamayı aç (aynı Wi-Fi\'da) ya da ağ kur.');
+      'Looking for phones on this Wi-Fi… Open the app on the other phone, or scan its QR code below.',
+      "Bu Wi-Fi'da telefon aranıyor… Diğer telefonda uygulamayı aç ya da aşağıdan QR kodunu okut.");
+  static String get tryAgain => _t('Try again', 'Tekrar dene');
   static String get files => _t('Files', 'Dosyalar');
   static String get photosVideos => _t('Photos & videos', 'Fotoğraf ve video');
-  static String get createNetwork => _t('Create network', 'Ağ kur');
+  static String get createNetwork => _t('Receive files', 'Dosya al');
+  static String get shareFiles => _t('Share files', 'Dosya paylaş');
+  static String get receiveFiles => _t('Receive files', 'Dosya al');
+  static String get shareFilesSub => _t('Pick files, then a phone', 'Dosya seç, sonra telefonu seç');
+  static String get receiveFilesSub => _t('Show your QR code', 'QR kodunu göster');
+  static String get sendToTitle => _t('Send to', 'Kime gönderilsin?');
+  static String get scanReceiver => _t("Scan the receiver's QR code", 'Alıcının QR kodunu okut');
+  static String get scanReceiverHint => _t(
+      'Not on the same Wi-Fi? On the other phone tap "Receive files", then scan its code.',
+      "Aynı Wi-Fi'da değil misiniz? Diğer telefonda \"Dosya al\"a dokun, sonra kodunu okut.");
+  static String get addFiles => _t('Add files', 'Dosya ekle');
+  static String get noFilesYet => _t('Pick the files to send', 'Göndereceğin dosyaları seç');
+  static String sendToPeer(String name) => _t('Send files to $name', 'Dosya gönder: $name');
+  static String get sendBack => _t('Send files back', 'Geri dosya gönder');
+  static String get sendToAnother => _t('Send to another phone', 'Başka telefona gönder');
+  static String get recentFiles => _t('Recent files', 'Son dosyalar');
+  static String get seeAll => _t('See all', 'Tümü');
+  static String get noRecentFiles =>
+      _t('Files you send and receive show up here.', 'Gönderdiğin ve aldığın dosyalar burada görünür.');
+  static String get tapToOpen => _t('Tap a file to open it', 'Açmak için dosyaya dokun');
+  static String sentTo(String name) => _t('Sent to $name', 'Gönderildi · $name');
+  static String receivedFrom(String name) => _t('From $name', 'Alındı · $name');
   static String get joinNetwork => _t('Join network', 'Ağa katıl');
   static String get paired => _t('Paired', 'Eşleşmiş');
   static String get pickFirst => _t('Pick files first', 'Önce dosya seç');
@@ -90,24 +112,24 @@ class S {
   static String get networkLost => _t('The network was closed', 'Ağ kapandı');
 
   // Host
-  static String get hostTitle => _t('Create network', 'Ağ kur');
+  static String get hostTitle => _t('Receive files', 'Dosya al');
   static String get hostStarting => _t('Starting the network…', 'Ağ açılıyor…');
   static String get hostScan => _t(
-      'On the other phone: Join network → scan this code.',
-      'Diğer telefonda: Ağa katıl → bu kodu okut.');
+      'On the sending phone: Share files → scan this code.',
+      'Gönderen telefonda: Dosya paylaş → bu kodu okut.');
   static String get hostWaiting => _t('Waiting for the other phone…', 'Diğer telefon bekleniyor…');
   static String hostJoined(String name) => _t('$name joined', '$name katıldı');
   static String get hostClosed => _t('The network is closed.', 'Ağ kapalı.');
-  static String get closeNetwork => _t('Close network', 'Ağı kapat');
+  static String get closeNetwork => _t('Stop receiving', 'Almayı bitir');
   static String get hostKeepOpen => _t(
-      'Keep this screen open while you send. You can go back to Home to pick files; the network stays on until you close it.',
-      'Gönderim bitene kadar ağ açık kalır. Dosya seçmek için Ana ekrana dönebilirsin; ağı sen kapatana kadar açık kalır.');
-  static String get hostActive => _t('Your network is on', 'Ağın açık');
+      "On the same Wi-Fi no code is needed: this phone shows up in the sender's list. The network stays on until you stop receiving.",
+      "Aynı Wi-Fi'daysanız koda gerek yok: bu telefon gönderenin listesinde görünür. Almayı bitirene kadar ağ açık kalır.");
+  static String get hostActive => _t('Ready to receive files', 'Dosya almaya hazır');
   static String get showQr => _t('Show QR', 'QR göster');
 
   // Join
-  static String get joinTitle => _t('Join network', 'Ağa katıl');
-  static String get scanPrompt => _t('Scan the QR code on the other phone', 'Diğer telefondaki QR kodu okut');
+  static String get joinTitle => _t('Scan the receiver', 'Alıcıyı okut');
+  static String get scanPrompt => _t('Scan the QR code on the receiving phone', 'Alan telefondaki QR kodu okut');
   static String get joinConnecting => _t('Connecting to the network…', 'Ağa bağlanılıyor…');
   static String get joinTapConnect => _t(
       'Android will ask you to connect. Tap "Connect".',

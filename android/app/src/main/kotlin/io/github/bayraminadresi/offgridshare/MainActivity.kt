@@ -162,7 +162,7 @@ class MainActivity : FlutterActivity() {
         startActivityForResult(intent, PICK_REQUEST)
     }
 
-    /** Opens a received file; false if it no longer exists or nothing can open it. */
+    /** Opens a sent or received file; false if it no longer exists or nothing can open it. */
     private fun openUri(uri: Uri): Boolean {
         val exists = try {
             contentResolver.query(uri, null, null, null, null)?.use { it.moveToFirst() } ?: false
@@ -227,6 +227,13 @@ class MainActivity : FlutterActivity() {
                     for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
                 } else {
                     data.data?.let { uris.add(it) }
+                }
+            }
+            for (u in uris) {
+                // Keeps read access after a restart, so a sent file can be opened from history.
+                try {
+                    contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: Exception) {
                 }
             }
             result.success(uris.mapNotNull { u -> try { files.info(u) } catch (_: Exception) { null } })

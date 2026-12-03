@@ -1,24 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/history_store.dart';
-import '../services/native_bridge.dart';
 import '../strings.dart';
 import '../widgets/format.dart';
+import '../widgets/open_file.dart';
 
-/// Local list of sent and received transfers. Received files can be opened.
+/// Local list of sent and received transfers. Tap a file to open it.
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
   String _date(DateTime d) {
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(d.day)}.${two(d.month)}.${d.year} ${two(d.hour)}:${two(d.minute)}';
-  }
-
-  Future<void> _open(BuildContext context, HistoryFile f) async {
-    final ok = await NativeBridge.openUri(f.uri!);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.fileMissing)));
-    }
   }
 
   Future<void> _clear(BuildContext context) async {
@@ -71,7 +64,7 @@ class HistoryScreen extends StatelessWidget {
                           leading: const Icon(Icons.insert_drive_file_outlined),
                           title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                           trailing: Text(formatSize(f.size)),
-                          onTap: received && f.uri != null ? () => _open(context, f) : null,
+                          onTap: f.uri != null ? () => openFile(context, f.uri!) : null,
                         ),
                     ],
                   );

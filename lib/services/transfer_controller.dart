@@ -23,7 +23,10 @@ class FileProgress {
   final String name;
   final int size;
   int done = 0;
-  FileProgress(this.name, this.size);
+
+  /// Sent: the source uri. Received: the saved file's uri (set when the transfer ends).
+  String? uri;
+  FileProgress(this.name, this.size, [this.uri]);
 }
 
 /// The single active transfer (send or receive) and its UI state.
@@ -54,6 +57,9 @@ class TransferController extends ChangeNotifier {
   String direction = 'send';
   String peerName = '';
   List<FileProgress> files = [];
+
+  /// The phone of the last transfer, so the UI can send (back) to it right away.
+  Peer? lastPeer;
   int speedBps = 0;
   TransferOutcome? outcome;
   String? errorCode;
@@ -111,7 +117,8 @@ class TransferController extends ChangeNotifier {
     if (active) return;
     direction = 'send';
     peerName = peer.name;
-    files = [for (final f in sendFiles) FileProgress(f.name, f.size)];
+    lastPeer = peer;
+    files = [for (final f in sendFiles) FileProgress(f.name, f.size, f.uri)];
     outcome = null;
     errorCode = null;
     speedBps = 0;
@@ -200,6 +207,8 @@ class TransferController extends ChangeNotifier {
       _reset();
       return;
     }
+    lastPeer = Peer(
+        name: hs.peerName, host: socket.remoteAddress.address, port: hs.peerPort, fp: hs.peerFp, manual: true);
     var accepted = false;
     final r = await runReceiver(
       hs.socket,
@@ -240,7 +249,7 @@ class TransferController extends ChangeNotifier {
   Future<void> _record(TransferOutcome o, [List<ReceivedFile> received = const []]) async {
     final hf = direction == 'receive' && received.isNotEmpty
         ? [for (final f in received) HistoryFile(f.name, f.size, f.uri)]
-        : [for (final f in files) HistoryFile(f.name, f.size)];
+        : [for (final f in files) HistoryFile(f.name, f.size, f.uri)];
     try {
       await addHistory(HistoryEntry(
           dir: direction == 'send' ? 'sent' : 'received',
@@ -258,6 +267,14 @@ class TransferController extends ChangeNotifier {
     _cancel = null;
     outcome = o;
     errorCode = o == TransferOutcome.ok ? null : (code ?? o.name);
+    for (final r in received) {
+      for (final f in files) {
+        if (f.uri == null && f.name == r.name && f.size == r.size) {
+          f.uri = r.uri;
+          break;
+        }
+      }
+    }
     speedBps = 0;
     _set(TransferPhase.finished);
     await _record(o, received);

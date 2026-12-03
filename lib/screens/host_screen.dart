@@ -4,8 +4,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../services/host_session.dart';
 import '../services/permissions.dart';
 import '../strings.dart';
+import 'send_screen.dart';
 
-/// "Create network": starts the hotspot and shows the QR the other phone scans.
+/// "Receive files": starts this phone's own network and shows the QR the sender scans.
+/// Once a phone has joined, files can be sent back to it from here.
 /// Back keeps the network on (Home shows a banner); "Close network" stops it.
 class HostScreen extends StatefulWidget {
   const HostScreen({super.key});
@@ -68,10 +70,21 @@ class _HostScreenState extends State<HostScreen> {
               Text(S.hostWaiting),
             ])
           else
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.check_circle, color: Colors.green),
-              const SizedBox(width: 8),
-              Flexible(child: Text(S.hostJoined(s.joinedName!), style: Theme.of(context).textTheme.titleMedium)),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.check_circle, color: Colors.green),
+                const SizedBox(width: 8),
+                Flexible(child: Text(S.hostJoined(s.joinedName!), style: Theme.of(context).textTheme.titleMedium)),
+              ]),
+              if (s.joinedPeer != null) ...[
+                const SizedBox(height: 12),
+                FilledButton.tonalIcon(
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => SendScreen(target: s.joinedPeer))),
+                  icon: const Icon(Icons.send),
+                  label: Text(S.sendToPeer(s.joinedName!)),
+                ),
+              ],
             ]),
           const SizedBox(height: 12),
           Text(S.hostKeepOpen, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
@@ -87,7 +100,7 @@ class _HostScreenState extends State<HostScreen> {
           Text(text, textAlign: TextAlign.center),
           if (retry) ...[
             const SizedBox(height: 16),
-            FilledButton(onPressed: _start, child: Text(S.createNetwork)),
+            FilledButton(onPressed: _start, child: Text(S.tryAgain)),
           ],
         ],
       );
