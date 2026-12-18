@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/transfer_engine.dart';
+import '../models/send_file.dart';
+import '../services/native_bridge.dart';
 import '../services/transfer_controller.dart';
 import '../strings.dart';
 import '../widgets/format.dart';
@@ -50,13 +52,37 @@ class TransferScreen extends StatelessWidget {
     if (!SendScreen.isOpen) nav.push(MaterialPageRoute(builder: (_) => const SendScreen()));
   }
 
-  /// Receiver: pick files and send them to the phone that just sent.
-  void _sendBack(BuildContext context, TransferController c) {
+  /// "Add files" (sender) / "Send files back" (receiver): pick more files and send
+  /// them straight to the same phone, staying on this screen. The network stays
+  /// up and the phones are already paired, so no QR and no code again.
+  Future<void> _addFiles(BuildContext context, TransferController c) async {
     final peer = c.lastPeer;
+    if (peer == null) return;
+    final media = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.folder_open),
+            title: Text(S.files),
+            onTap: () => Navigator.of(ctx).pop(false),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(S.photosVideos),
+            onTap: () => Navigator.of(ctx).pop(true),
+          ),
+        ]),
+      ),
+    );
+    if (media == null) return;
+    final picked = await NativeBridge.pickFiles(media: media);
+    if (picked.isEmpty || c.active) return;
+    // "Send to another phone" then offers these latest files.
+    pendingFiles.value = picked;
     c.clear();
-    Navigator.of(context)
-      ..pop()
-      ..push(MaterialPageRoute(builder: (_) => SendScreen(target: peer)));
+    await c.send(peer, [for (final m in picked) SendFile.fromPicked(m)]);
   }
 
   @override
@@ -119,6 +145,14 @@ class TransferScreen extends StatelessWidget {
                 child: !finished
                     ? OutlinedButton(onPressed: c.cancel, child: Text(S.cancel))
                     : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        if (ok && c.direction == 'send' && c.lastPeer != null) ...[
+                          FilledButton.tonalIcon(
+                            onPressed: () => _addFiles(context, c),
+                            icon: const Icon(Icons.add),
+                            label: Text(S.addFilesTo(c.peerName)),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                         if (ok && c.direction == 'send')
                           OutlinedButton.icon(
                             onPressed: () => _another(context, c),
@@ -126,8 +160,8 @@ class TransferScreen extends StatelessWidget {
                             label: Text(S.sendToAnother),
                           ),
                         if (ok && c.direction == 'receive' && c.lastPeer != null)
-                          OutlinedButton.icon(
-                            onPressed: () => _sendBack(context, c),
+                          FilledButton.tonalIcon(
+                            onPressed: () => _addFiles(context, c),
                             icon: const Icon(Icons.reply),
                             label: Text(S.sendBack),
                           ),

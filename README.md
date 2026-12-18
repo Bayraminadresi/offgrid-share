@@ -14,7 +14,7 @@ Most "nearby share" apps need the same Wi-Fi, a Google account or a server in th
 
 - **Share files:** pick files or photos, then choose a phone. Phones on the same Wi-Fi show up by themselves (mDNS).
 - **Receive files:** no shared Wi-Fi? The receiving phone taps *Receive files*: Android opens a temporary, internet-free Wi-Fi and the app shows a QR code. The sender taps *Scan the receiver's QR code* and *Connect*, and the files go straight away.
-- **Both ways:** after a transfer, *Send to another phone* keeps the same files, and the receiver can *Send files back* with one tap.
+- **Keep sending:** after a transfer, *Add files* sends more files to the same phone right away, with no QR or code again. *Send to another phone* keeps the same files, and the receiver can *Send files back* the same way.
 - **Open and find files:** tap any sent or received file to open it. Home shows your recent files; History keeps the rest.
 
 Photos, videos and any other file, many at once, of any size (files are streamed, never loaded into memory).

@@ -46,3 +46,7 @@ The early B-mode spike buttons (T03–T05, T12–T13, T16) live in git tag `debu
 - [ ] 4 GB single file A → B (same Wi-Fi): arrives complete, speed ___ MB/s
 - [ ] PRD §3 A flow end to end on both phones
 - [ ] PRD §3 B flow end to end on both phones, both directions
+
+## Keep sending (1.1.1)
+- [ ] After a send ends: "Add files for <phone>" → pick → files go to the same phone without QR or code; the receiver only taps Accept
+- [ ] Receiver: "Send files back" → pick → files go straight back

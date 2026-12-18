@@ -92,6 +92,7 @@ class S {
   static String sendToPeer(String name) => _t('Send files to $name', 'Dosya gönder: $name');
   static String get sendBack => _t('Send files back', 'Geri dosya gönder');
   static String get sendToAnother => _t('Send to another phone', 'Başka telefona gönder');
+  static String addFilesTo(String name) => _t('Add files for $name', '$name için dosya ekle');
   static String get recentFiles => _t('Recent files', 'Son dosyalar');
   static String get seeAll => _t('See all', 'Tümü');
   static String get noRecentFiles =>
