@@ -50,3 +50,8 @@ The early B-mode spike buttons (T03–T05, T12–T13, T16) live in git tag `debu
 ## Keep sending (1.1.1)
 - [ ] After a send ends: "Add files for <phone>" → pick → files go to the same phone without QR or code; the receiver only taps Accept
 - [ ] Receiver: "Send files back" → pick → files go straight back
+
+## Speed (1.2.0)
+- [ ] Send a ≥1 GB video over "Receive files" (QR): the end screen shows "Average __ MB/s · time" and "Wi-Fi: __ GHz · __ Mbps" on the sending phone. Band: ___ Average: ___
+- [ ] Same on a shared Wi-Fi: Band ___ Average ___
+- [ ] File arrives complete (same size, opens); cancelling midway leaves no half file

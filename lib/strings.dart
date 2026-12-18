@@ -162,6 +162,9 @@ class S {
   static String get sentOk => _t('Sent', 'Gönderildi');
   static String get receivedOk => _t('Received. Saved to Download/Off-Grid Share.', 'Alındı. Download/Off-Grid Share klasörüne kaydedildi.');
   static String speed(String mbs) => _t('$mbs MB/s', '$mbs MB/sn');
+  static String average(String mbs, String time) =>
+      _t('Average $mbs MB/s · $time', 'Ortalama $mbs MB/sn · $time');
+  static String wifiLink(String link) => _t('Wi-Fi: $link', 'Wi-Fi: $link');
 
   // History
   static String get historyEmpty => _t('No transfers yet.', 'Henüz aktarım yok.');

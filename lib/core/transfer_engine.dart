@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -9,6 +10,10 @@ import 'protocol.dart';
 
 const dataIdleTimeout = Duration(seconds: 30);
 const _flushEvery = 8 * 1024 * 1024;
+
+/// Received bytes are gathered into blocks of this size before they go to the file
+/// (TLS delivers ~16 KB pieces; one file write per piece is slow).
+const _writeBlock = 1 << 20;
 
 enum TransferOutcome { ok, rejected, busy, cancelled, failed }
 
@@ -118,26 +123,30 @@ Future<TransferResult> runSender(
     for (var i = 0; i < files.length; i++) {
       if (signal.isCancelled || peer != null) break;
       final f = files[i];
+      // Native digest when the file offers one (no hashing on the UI isolate).
+      final nativeDigest = f.digest;
       final ds = _DigestSink();
-      final hs = sha256.startChunkedConversion(ds);
+      final hs = nativeDigest == null ? sha256.startChunkedConversion(ds) : null;
       var done = 0;
+      String? nativeHash;
       try {
         await socket.addStream(f.open().map((c) {
-          hs.add(c);
+          hs?.add(c);
           done += c.length;
           lastMove = DateTime.now();
           onProgress?.call(i, done);
           return c;
         }));
+        if (nativeDigest != null) nativeHash = await nativeDigest();
       } catch (e) {
         if (idle) throw TimeoutException('idle');
         rethrow;
       } finally {
         await f.close();
       }
-      hs.close();
+      hs?.close();
       if (done != f.size) throw const FileSystemException('size changed');
-      var hash = ds.value.toString();
+      var hash = nativeHash ?? ds.value.toString();
       if (corruptHashForTest) hash = hash.replaceRange(0, 1, hash[0] == '0' ? '1' : '0');
       socket.add(encodeFrame({'t': Msg.fileDone, 'i': i, 'sha256': hash}));
       lastMove = DateTime.now();
@@ -222,30 +231,40 @@ Future<TransferResult> runReceiver(
       final f = files[i];
       final target = await createTarget(f.name);
       current = target;
+      final nativeDigest = target.digest;
       final ds = _DigestSink();
-      final hs = sha256.startChunkedConversion(ds);
+      final hs = nativeDigest == null ? sha256.startChunkedConversion(ds) : null;
       var done = 0;
       var sinceFlush = 0;
+      final block = BytesBuilder(copy: false);
+      void writeBlock() {
+        final b = block.takeBytes();
+        hs?.add(b);
+        target.sink.add(b);
+      }
+
       inData = true;
       await for (final chunk in reader.readBytes(f.size, idleTimeout: dataIdleTimeout)) {
         if (signal.isCancelled) throw _PeerCancelled();
-        hs.add(chunk);
-        target.sink.add(chunk);
+        block.add(chunk);
         done += chunk.length;
         sinceFlush += chunk.length;
+        if (block.length >= _writeBlock) writeBlock();
         if (sinceFlush >= _flushEvery) {
           await target.sink.flush();
           sinceFlush = 0;
         }
         onProgress?.call(i, done);
       }
+      if (block.isNotEmpty) writeBlock();
       inData = false;
-      hs.close();
+      hs?.close();
       onProgress?.call(i, done);
       final fd = await reader.readFrame(timeout: dataIdleTimeout);
       if (fd['t'] == Msg.cancel) throw _PeerCancelled();
       if (fd['t'] != Msg.fileDone || fd['i'] != i) throw ProtocolException('expected file_done');
-      if (fd['sha256'] != ds.value.toString()) {
+      final got = nativeDigest != null ? await nativeDigest() : ds.value.toString();
+      if (fd['sha256'] != got) {
         current = null;
         await target.discard();
         sendAndClose({'t': Msg.error, 'code': 'hash'});

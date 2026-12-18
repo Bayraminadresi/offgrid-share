@@ -92,6 +92,9 @@ class MainActivity : FlutterActivity() {
                     }
                     "pickFiles" -> pickFiles(call.argument<Boolean>("media") ?: false, result)
                     "openRead" -> result.success(files.openRead(Uri.parse(call.argument<String>("uri"))))
+                    "readDigest" -> result.success(files.readDigest(call.argument<Int>("fd") ?: -1))
+                    "closeDownload" -> result.success(files.closeDownload(call.argument<Int>("fd") ?: -1))
+                    "wifiLink" -> result.success(hotspot.wifiLink())
                     "closeFd" -> {
                         files.closeFd(call.argument<Int>("fd") ?: -1)
                         result.success(null)

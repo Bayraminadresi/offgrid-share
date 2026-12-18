@@ -61,6 +61,16 @@ class TransferController extends ChangeNotifier {
   /// The phone of the last transfer, so the UI can send (back) to it right away.
   Peer? lastPeer;
   int speedBps = 0;
+
+  /// Bytes per second over the whole data phase; set when a transfer ends.
+  int avgBps = 0;
+
+  /// Length of the data phase (first byte to end); set when a transfer ends.
+  Duration elapsed = Duration.zero;
+
+  /// Wi-Fi band and link speed of this phone, e.g. "5 GHz · 866 Mbps" ("" = unknown).
+  String link = '';
+  DateTime? _dataStart;
   TransferOutcome? outcome;
   String? errorCode;
 
@@ -100,6 +110,13 @@ class TransferController extends ChangeNotifier {
   void _startTransferring() {
     _lastTotal = 0;
     speedBps = 0;
+    _dataStart = DateTime.now();
+    if (keepAliveEnabled) {
+      NativeBridge.wifiLink().then((l) {
+        link = l;
+        notifyListeners();
+      }).catchError((Object _) {});
+    }
     _set(TransferPhase.transferring);
     _keepAliveStart();
     _speedTimer?.cancel();
@@ -119,6 +136,7 @@ class TransferController extends ChangeNotifier {
     peerName = peer.name;
     lastPeer = peer;
     files = [for (final f in sendFiles) FileProgress(f.name, f.size, f.uri)];
+    _resetStats();
     outcome = null;
     errorCode = null;
     speedBps = 0;
@@ -176,6 +194,7 @@ class TransferController extends ChangeNotifier {
     direction = 'receive';
     peerName = '';
     files = [];
+    _resetStats();
     outcome = null;
     errorCode = null;
     final cancel = _cancel = CancelSignal();
@@ -260,7 +279,20 @@ class TransferController extends ChangeNotifier {
     } catch (_) {}
   }
 
+  void _resetStats() {
+    avgBps = 0;
+    elapsed = Duration.zero;
+    link = '';
+    _dataStart = null;
+  }
+
   Future<void> _finish(TransferOutcome o, String? code, [List<ReceivedFile> received = const []]) async {
+    final start = _dataStart;
+    if (start != null) {
+      elapsed = DateTime.now().difference(start);
+      final ms = elapsed.inMilliseconds;
+      avgBps = ms <= 0 ? 0 : doneBytes * 1000 ~/ ms;
+    }
     _speedTimer?.cancel();
     _speedTimer = null;
     _keepAliveStop();

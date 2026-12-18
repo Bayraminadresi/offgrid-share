@@ -122,6 +122,18 @@ class TransferScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 LinearProgressIndicator(
                     value: c.phase == TransferPhase.transferring || finished ? pct : null, minHeight: 8),
+                // Measurement line: average speed and time when done, Wi-Fi band and link speed.
+                if ((finished && c.avgBps > 0) || c.link.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      [
+                        if (finished && c.avgBps > 0) S.average(formatMbs(c.avgBps), formatDuration(c.elapsed)),
+                        if (c.link.isNotEmpty) S.wifiLink(c.link),
+                      ].join(' · '),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 const SizedBox(height: 20),
                 if (finished && ok)
                   Padding(

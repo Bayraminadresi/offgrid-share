@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
@@ -99,6 +100,30 @@ class HotspotHelper(context: Context, private val onEvent: (String) -> Unit) {
         } catch (_: Exception) {
         }
         return out
+    }
+
+    /**
+     * Wi-Fi link this phone uses for transfers, e.g. "5 GHz · 866 Mbps"; "" if unknown.
+     * Known on the phone that joined a network (or on a shared Wi-Fi), not on the phone
+     * that hosts the hotspot (its band is not public API).
+     */
+    fun wifiLink(): String {
+        if (reservation != null) return ""
+        val net = cm.boundNetworkForProcess ?: cm.activeNetwork
+        var info = net?.let { cm.getNetworkCapabilities(it)?.transportInfo as? WifiInfo }
+        if (info == null) {
+            @Suppress("DEPRECATION")
+            info = wifi.connectionInfo
+        }
+        val f = info?.frequency ?: return ""
+        val band = when (f) {
+            in 2400..2500 -> "2.4 GHz"
+            in 4900..5899 -> "5 GHz"
+            in 5925..7125 -> "6 GHz"
+            else -> return ""
+        }
+        val mbps = info.linkSpeed
+        return if (mbps > 0) "$band · $mbps Mbps" else band
     }
 
     fun stopHotspot() {

@@ -83,6 +83,19 @@ class NativeBridge {
 
   static Future<void> closeFd(int fd) => _ch.invokeMethod('closeFd', {'fd': fd});
 
+  /// Hex SHA-256 of a file read through [openRead], once it has been read to the end.
+  static Future<String> readDigest(int fd) async =>
+      await _ch.invokeMethod<String>('readDigest', {'fd': fd}) ?? '';
+
+  /// Waits until a pending download is written; returns its hex SHA-256.
+  static Future<String> closeDownload(int fd) async {
+    final r = await _ch.invokeMethod<Map>('closeDownload', {'fd': fd});
+    return '${r?['sha256'] ?? ''}';
+  }
+
+  /// Wi-Fi link used for transfers, e.g. "5 GHz · 866 Mbps"; "" if unknown.
+  static Future<String> wifiLink() async => await _ch.invokeMethod<String>('wifiLink') ?? '';
+
   /// Returns {uri, fd} of a pending file in Download/Off-Grid Share.
   static Future<Map<String, dynamic>> createDownload(String name) async =>
       Map<String, dynamic>.from(

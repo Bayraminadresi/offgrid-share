@@ -13,3 +13,11 @@ String formatSize(int bytes) {
 
 /// Bytes per second -> "12.3".
 String formatMbs(int bps) => (bps / 1048576).toStringAsFixed(1);
+
+/// m:ss (or h:mm:ss) for a transfer duration.
+String formatDuration(Duration d) {
+  final s = d.inSeconds;
+  final mm = (s ~/ 60 % 60).toString().padLeft(2, '0');
+  final ss = (s % 60).toString().padLeft(2, '0');
+  return s >= 3600 ? '${s ~/ 3600}:$mm:$ss' : '${s ~/ 60}:$ss';
+}
