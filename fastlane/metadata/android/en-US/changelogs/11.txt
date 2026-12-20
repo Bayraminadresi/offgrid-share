@@ -1,0 +1,2 @@
+* Faster transfers: files are checked with the system's hardware-accelerated SHA-256 and data moves in 1 MB blocks.
+* The end screen shows the average speed and time, and the Wi-Fi band and link speed of the sending phone.

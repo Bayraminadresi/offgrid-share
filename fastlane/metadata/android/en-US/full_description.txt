@@ -1,0 +1,16 @@
+Most nearby-share apps need the same Wi-Fi, a Google account or a server in the middle. Off-Grid Share connects two Android phones directly and works even where there is no Wi-Fi at all.
+
+How it works:
+* Phones on the same Wi-Fi find each other by themselves (mDNS).
+* No shared Wi-Fi? The receiving phone opens a temporary, internet-free Wi-Fi and shows a QR code; the sender scans it and connects.
+* After a transfer, add more files to the same phone right away, or send files back.
+* Photos, videos and any other file, many at once, of any size (files are streamed, never loaded into memory).
+
+Privacy and security:
+* Files go directly to the phone you choose over the local network. Nothing else leaves your phone.
+* End-to-end encrypted (TLS). Each phone creates its own key; the first time two phones connect, both show the same 6-digit code to confirm.
+* Every incoming transfer has to be accepted, and each file is checked with SHA-256.
+* No server, no account, no analytics, no ads, no crash reports. The internet permission is only there because Android requires it for any network socket; the app only connects to local addresses.
+* Open source (MIT).
+
+Received files are saved to Download/Off-Grid Share. English and Turkish; light, dark or system theme.
